@@ -42,3 +42,9 @@ The original script also included augmentation, final test evaluation, and
 deployment-format exports. Those are omitted here to match the midterm scope.
 Dataset split verification and full training remain dependent on the team's
 actual dataset; no accuracy claim is made by this reconstruction.
+
+## Smoke checks
+
+`python -m unittest discover -s tests -v` checks input shape, class order,
+pixel scaling, output shape, and one training batch using synthetic images.
+It does not measure distracted-driving recognition performance.
