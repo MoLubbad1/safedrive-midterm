@@ -18,3 +18,27 @@ evaluation, and application integration are outside this snapshot.
 
 No dataset, trained weights, or measured experiment results are included.
 Having the training script here does not establish that a training run occurred.
+
+## Run the baseline
+
+Use Python 3.11 or 3.12 and install `requirements.txt` in a virtual environment.
+Place the State Farm images in `data/train/c0` through `c9` and
+`data/val/c0` through `c9`. Split by driver, not by individual images.
+The script reads these folders; it does not create or verify driver splits.
+Do not use the final test images for validation or tuning.
+
+```sh
+python -m pip install -r requirements.txt
+python training/train_model.py --epochs 5
+```
+
+Inputs are grayscale, resized to 64 x 64, and scaled to [0, 1]. Class order is
+fixed as c0 through c9. The original CNN layers are retained. Training uses Adam
+at 0.001, batch size 32, and seed 42. No augmentation is applied in this baseline.
+Validation loss controls early stopping and checkpoint selection. Model files
+and the epoch log are written to `outputs/` and are not tracked in Git.
+
+The original script also included augmentation, final test evaluation, and
+deployment-format exports. Those are omitted here to match the midterm scope.
+Dataset split verification and full training remain dependent on the team's
+actual dataset; no accuracy claim is made by this reconstruction.
