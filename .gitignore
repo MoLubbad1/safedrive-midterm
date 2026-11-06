@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+*key*.json
+data/
+checkpoints/
+outputs/
+*.h5
+*.keras
+training_log.csv
