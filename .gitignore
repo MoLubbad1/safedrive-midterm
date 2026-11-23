@@ -10,3 +10,13 @@ outputs/
 *.h5
 *.keras
 training_log.csv
+
+node_modules/
+.next/
+.dart_tool/
+build/
+**/ephemeral/
+**/.symlinks/
+.env.local
+safedrive_backend/driver_images/
+safedrive_backend/num.txt

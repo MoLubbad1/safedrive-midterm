@@ -1,4 +1,4 @@
-"""Baseline training adapted from vpagidi6/Safedrive; see README for provenance."""
+"""Train the SafeDrive baseline CNN."""
 
 import argparse
 from pathlib import Path
