@@ -20,3 +20,6 @@ build/
 .env.local
 safedrive_backend/driver_images/
 safedrive_backend/num.txt
+
+results/
+*.zip

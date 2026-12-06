@@ -66,19 +66,81 @@ python demo/mock_photo_send.py
 Use `--url http://HOST:8000/classify-image` to send to another backend.
 The script sends the eight included images, five seconds apart.
 
-## Train the baseline
+## Research experiments
 
-Use a separate Python 3.11 or 3.12 environment with the root `requirements.txt`.
-Place the State Farm images in `data/train/c0` through `c9` and
-`data/val/c0` through `c9`, splitting by driver to avoid overlap.
+Use Python 3.11 or 3.12 in a separate virtual environment and install the root
+`requirements.txt`. Run the following commands from the repository root.
+
+### Data
+
+Create a Kaggle account, open the State Farm Distracted Driver Detection
+competition, and complete its data-access steps. Download the images and
+`driver_imgs_list.csv`, then extract them under `data/raw/`. The commands below
+assume the labeled images are in `data/raw/imgs/train/c0` through `c9`.
+Adjust `--images` if your extracted folder is different.
 
 ```sh
 python -m pip install -r requirements.txt
-python training/train_model.py --epochs 50
+python -m training.prepare_data --images data/raw/imgs/train --metadata data/raw/driver_imgs_list.csv
+```
+
+This makes `data/split/` with approximately 70% of drivers for training, 15%
+for validation, and 15% for testing. The exact image proportions vary by driver.
+Seed 42 fixes the split. The manifest records every image and driver; all three
+splits must contain every class, with no driver overlap. Test images are held
+out from the labeled data. Kaggle's competition test images are not used here.
+Keep this split unchanged across experiments.
+
+### Train
+
+```sh
+python -m training.train_experiment --model cnn --output outputs/cnn
+python -m training.train_experiment --model cnn --augment --output outputs/cnn_aug
+python -m training.train_experiment --model mobilenet --augment --output outputs/mobilenet_aug
+```
+
+Each run defaults to 30 epochs, batch size 32, and seed 42. Change `--epochs`
+for a shorter run. Early stopping and checkpoint selection use validation loss;
+the test set is not used for selecting a model. Use a new output folder for each
+run. Each folder contains `config.json`, `training_log.csv`, and `best_model.keras`.
+
+The CNN uses 64 x 64 grayscale inputs. MobileNetV2 uses 128 x 128 RGB inputs,
+ImageNet weights, a frozen feature extractor, and a trained classification head.
+Its weights download on first use. Both saved models include their own pixel
+scaling and accept pixel values from 0 to 255. Augmentation applies small
+rotations, shifts, and zooms, without horizontal flipping because the labels
+include left/right activities.
+
+The three runs compare the baseline, the effect of augmentation on that CNN,
+and a pretrained model with augmentation. Since input size and color also differ,
+the final comparison measures these complete setups, not architecture alone.
+The older `training/train_model.py` is retained for the original baseline checks.
+The new checkpoints do not automatically replace the application's bundled model;
+that older model retains its original preprocessing.
+
+### Evaluate and collect figures
+
+After finishing model selection using validation data, run:
+
+```sh
+python -m training.evaluate --runs outputs/cnn outputs/cnn_aug outputs/mobilenet_aug --output results
 python -m unittest discover -s tests -v
 ```
 
-The baseline scales pixels to [0, 1], trains with Adam, and saves checkpoints
-and logs in `outputs/`. The dataset is not included. Tests check code behavior;
-recognition accuracy requires evaluation on held-out drivers. This is a course
-prototype, not a validated safety system.
+Evaluation checks that every run used the same manifest and includes the entire
+test split, including the final partial batch. `results/comparison.csv` contains
+accuracy and macro precision, recall, and F1. Each model folder contains per-class
+metrics, predictions, a confusion matrix, training curves, and example images.
+The same test images are also evaluated at half brightness, 1.5 times brightness,
+and with Gaussian noise of standard deviation 15 on the 0–255 pixel scale.
+Values are clipped to that range. These changes are applied after resizing.
+
+Timing is the median of 30 single-image forward passes after five warmups. It
+includes the model's scaling but excludes image loading, resizing, networking,
+and dashboard updates. The evaluation records the machine and model checksum.
+It is not a measurement of the complete application's response time.
+
+Generated metrics and figures can support the project webpage. Dataset images,
+model checkpoints, and generated results stay local by default. Tests use
+synthetic images to check implementation; they do not establish recognition
+accuracy. This is a course prototype, not a validated safety system.
