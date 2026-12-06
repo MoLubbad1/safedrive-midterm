@@ -36,7 +36,7 @@ def check_split(root):
     return hashlib.sha256(manifest.read_bytes()).hexdigest()
 
 
-def prepare(images, metadata, output, seed=42):
+def prepare(images, metadata, output, seed=42, link=False):
     with Path(metadata).open() as f:
         rows = list(csv.DictReader(f))
     subjects = sorted({r['subject'] for r in rows})
@@ -69,7 +69,11 @@ def prepare(images, metadata, output, seed=42):
             split = assignment[row['subject']]
             dest = output / split / row['classname'] / row['img']
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(Path(images) / row['classname'] / row['img'], dest)
+            source = Path(images) / row['classname'] / row['img']
+            if link:
+                dest.symlink_to(source.resolve())
+            else:
+                shutil.copy2(source, dest)
             writer.writerow({k: row[k] for k in ('subject', 'classname', 'img')} | {'split': split})
     digest = check_split(output)
     (output / 'split_info.json').write_text(json.dumps({'seed': seed, 'drivers': groups,
@@ -83,5 +87,6 @@ if __name__ == '__main__':
     p.add_argument('--metadata', type=Path, required=True, help='driver_imgs_list.csv')
     p.add_argument('--output', type=Path, default=Path('data/split'))
     p.add_argument('--seed', type=int, default=42)
+    p.add_argument('--link', action='store_true', help='Link to images instead of copying them')
     args = p.parse_args()
-    prepare(args.images, args.metadata, args.output, args.seed)
+    prepare(args.images, args.metadata, args.output, args.seed, args.link)
