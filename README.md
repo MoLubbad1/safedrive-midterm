@@ -68,6 +68,19 @@ The script sends the eight included images, five seconds apart.
 
 ## Research experiments
 
+### Run on Kaggle without downloading the images
+
+Import `notebooks/safedrive_kaggle.ipynb` into a private Kaggle Notebook. Attach
+the State Farm competition data using Add Input, enable Internet and a GPU,
+and run the cells in order. The notebook includes the research scripts, so it
+does not need access to this private repository. Images stay on Kaggle; split
+folders use links instead of copies. If the input is zipped, labeled images
+are extracted on Kaggle only. Download `safedrive_results.zip` after the run
+for metrics, figures, training logs, and the split manifest. The notebook has
+no precomputed research results.
+
+### Run locally
+
 Use Python 3.11 or 3.12 in a separate virtual environment and install the root
 `requirements.txt`. Run the following commands from the repository root.
 
