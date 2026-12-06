@@ -13,7 +13,8 @@ CLASSES = [f'c{i}' for i in range(10)]
 def check_split(root):
     root = Path(root)
     manifest = root / 'split.csv'
-    rows = list(csv.DictReader(manifest.open()))
+    with manifest.open() as f:
+        rows = list(csv.DictReader(f))
     drivers = {}; files = set(); counts = {}
     for row in rows:
         split, label, name, driver = (row[k] for k in ('split', 'classname', 'img', 'subject'))
@@ -36,7 +37,8 @@ def check_split(root):
 
 
 def prepare(images, metadata, output, seed=42):
-    rows = list(csv.DictReader(Path(metadata).open()))
+    with Path(metadata).open() as f:
+        rows = list(csv.DictReader(f))
     subjects = sorted({r['subject'] for r in rows})
     if len(subjects) < 6:
         raise ValueError('At least six drivers are needed for three splits')
