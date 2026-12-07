@@ -1,0 +1,13 @@
+{
+  "source_run": "https://www.kaggle.com/code/molubbad/safedrive-cs566-experiments?scriptVersionId=379231632",
+  "archive_filename": "safedrive_results.zip",
+  "archive_sha256": "86d1976cad865fa747c8a9b5b95bec3e84020670a5765d2d0ebdb893920f8fda",
+  "checks": [
+    "ZIP integrity",
+    "disjoint driver sets",
+    "22424 unique split images",
+    "matching manifest hashes",
+    "3052 unique test predictions in each of 12 evaluations",
+    "prediction labels and accuracy agree with manifest and summary"
+  ]
+}

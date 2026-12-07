@@ -1,0 +1,39 @@
+{
+  "config": {
+    "model": "mobilenet",
+    "augment": true,
+    "seed": 42,
+    "epochs": 30,
+    "batch_size": 32,
+    "manifest_sha256": "051bb580634045d7d5fecb4e9d6af19133eb8a9cbd28edadb95d250167ed8af4",
+    "classes": [
+      "c0",
+      "c1",
+      "c2",
+      "c3",
+      "c4",
+      "c5",
+      "c6",
+      "c7",
+      "c8",
+      "c9"
+    ],
+    "tensorflow": "2.20.0",
+    "train_images": 15457,
+    "val_images": 3915,
+    "input_range": "0..255; scaling is inside the saved model",
+    "pretrained_weights": "imagenet"
+  },
+  "checkpoint_sha256": "037c51a24b1035451c3534d002b3c64a840f7fb2acf0b073edf703b6e68c584d",
+  "manifest_sha256": "051bb580634045d7d5fecb4e9d6af19133eb8a9cbd28edadb95d250167ed8af4",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "processor": "x86_64",
+  "timing": "30 single-image forward passes after 5 warmups; excludes file loading and resizing",
+  "p95_inference_ms": 165.86849609989258,
+  "noise_seed": 42,
+  "conditions": {
+    "dark": "brightness x0.5",
+    "bright": "brightness x1.5",
+    "noise": "Gaussian noise, standard deviation 15 on 0..255 pixels; clipped"
+  }
+}
