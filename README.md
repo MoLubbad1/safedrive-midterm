@@ -13,9 +13,10 @@ Team: Mo Lubbad, Vamshi Pagidi, and Benjamin Joseph.
 - `safedrive_backend/`: Flask API and the trained TensorFlow model.
 - `web-dashboard/`: Next.js dashboard connected to Firestore.
 - `demo/`: sample images and a script that sends them to the API.
-- `training/`: the baseline CNN training code from our midterm work.
+- `training/`: driver splits, CNN and MobileNetV2 training, and evaluation.
+- `research_results/`: measured results, figures, training logs, and split records.
 - `old_frontend/`: the earlier Flutter dashboard.
-- `tests/`: checks for the baseline training code.
+- `tests/`: checks for training, data splits, preprocessing, and evaluation.
 
 The classifier uses 64 × 64 grayscale images and ten State Farm categories:
 safe driving, texting with either hand, phone use with either hand, operating
@@ -23,6 +24,15 @@ the radio, drinking, reaching behind, hair/makeup, and talking to a passenger.
 The included model supports the application demo. The baseline training script
 is a separate experiment; its checkpoint does not replace the included model
 automatically.
+
+## Measured research results
+
+The completed driver-separated experiment is in [research_results](research_results/README.md).
+On 3,052 held-out images, MobileNetV2 with augmentation achieved **43.87% accuracy**
+and **43.57% macro F1**. Both CNN runs predicted only safe driving on clean test
+images (**12.32% accuracy**), so they are documented as failed training runs.
+The report includes the comparison, robustness results, confusion matrices, and
+limitations. These measurements are separate from the bundled application model.
 
 ## Run the backend
 
@@ -153,7 +163,8 @@ includes the model's scaling but excludes image loading, resizing, networking,
 and dashboard updates. The evaluation records the machine and model checksum.
 It is not a measurement of the complete application's response time.
 
-Generated metrics and figures can support the project webpage. Dataset images,
-model checkpoints, and generated results stay local by default. Tests use
+The verified run in `research_results/` supplies metrics and figures for the
+project webpage. New generated results stay local by default. Full dataset images
+and research model checkpoints are not committed. Tests use
 synthetic images to check implementation; they do not establish recognition
 accuracy. This is a course prototype, not a validated safety system.
