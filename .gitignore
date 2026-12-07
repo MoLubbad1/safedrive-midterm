@@ -5,6 +5,7 @@ __pycache__/
 .env
 *key*.json
 data/
+/state-farm-distracted-driver-detection/
 checkpoints/
 outputs/
 *.h5
@@ -23,3 +24,6 @@ safedrive_backend/num.txt
 
 results/
 *.zip
+
+!/safedrive_backend/mobilenetv2_224.keras
+!/project-webpage/assets/fine_tuning_results.zip

@@ -18,25 +18,22 @@ Team: Mo Lubbad, Vamshi Pagidi, and Benjamin Joseph.
 - `old_frontend/`: the earlier Flutter dashboard.
 - `tests/`: checks for training, data splits, preprocessing, and evaluation.
 
-The classifier uses 64 × 64 grayscale images and ten State Farm categories:
-safe driving, texting with either hand, phone use with either hand, operating
-the radio, drinking, reaching behind, hair/makeup, and talking to a passenger.
-The included model supports the application demo. The baseline training script
-is a separate experiment; its checkpoint does not replace the included model
-automatically.
+## Classifier and measured results
 
-## Measured research results
+The backend ships a fine-tuned MobileNetV2 that recognizes ten State Farm
+driving activities. It converts images to RGB, resizes them to 224 × 224 with
+nearest-neighbor interpolation, and passes pixel values from 0 to 255 to the
+checkpoint. The model applies its own scaling.
 
-The completed driver-separated experiment is in [research_results](research_results/README.md).
-On 3,052 held-out images, MobileNetV2 with augmentation achieved **43.87% accuracy**
-and **43.57% macro F1**. Both CNN runs predicted only safe driving on clean test
-images (**12.32% accuracy**), so they are documented as failed training runs.
-The report includes the comparison, robustness results, confusion matrices, and
-limitations. These measurements are separate from the bundled application model.
+On 3,052 images from four held-out drivers, the model classified **2,268 correctly
+(74.31%)**, up from **1,339 (43.87%)** with the original frozen MobileNetV2.
+Macro F1 rose from 43.57% to 73.85%. Accuracy under added Gaussian noise was
+51.21%. The experiment used one seed and one driver split.
+[Full results and limitations](research_results/README.md)
 
 ## Run the backend
 
-Use Python 3.10 with the backend's pinned dependencies, or build its Dockerfile.
+Use Python 3.11 with the backend's pinned dependencies, or build its Dockerfile.
 Create a virtual environment, then run from `safedrive_backend`:
 
 ```sh
@@ -51,6 +48,11 @@ not included. The API uses port 8000. `GET /health` checks that the model loaded
 `POST /classify-image` accepts an image as the multipart field `image`, with
 optional `date` and `time` fields. The existing backend makes uploaded demo
 images public in Storage.
+
+By default the API loads `mobilenetv2_224.keras` from the backend directory.
+Set `MODEL_PATH` to select another compatible Keras classifier. To replay the
+original demo with its grayscale preprocessing, set it to the absolute path of
+the included `distractedDrivingModel` SavedModel directory.
 
 ## Run the dashboard
 
@@ -114,41 +116,30 @@ splits must contain every class, with no driver overlap. Test images are held
 out from the labeled data. Kaggle's competition test images are not used here.
 Keep this split unchanged across experiments.
 
-### Train
+### Train, select, and evaluate
+
+The follow-up trained four candidates from the same driver split. For each RGB
+resolution, train the head for six epochs, then fine-tune from block 13 for up to
+12 epochs with Adam at 0.00001. Batch normalization stays frozen. Both stages
+use validation loss for checkpoint selection. Run from the repository root with
+fresh output directories.
 
 ```sh
-python -m training.train_experiment --model cnn --output outputs/cnn
-python -m training.train_experiment --model cnn --augment --output outputs/cnn_aug
-python -m training.train_experiment --model mobilenet --augment --output outputs/mobilenet_aug
-```
-
-Each run defaults to 30 epochs, batch size 32, and seed 42. Change `--epochs`
-for a shorter run. Early stopping and checkpoint selection use validation loss;
-the test set is not used for selecting a model. Use a new output folder for each
-run. Each folder contains `config.json`, `training_log.csv`, and `best_model.keras`.
-
-The CNN uses 64 x 64 grayscale inputs. MobileNetV2 uses 128 x 128 RGB inputs,
-ImageNet weights, a frozen feature extractor, and a trained classification head.
-Its weights download on first use. Both saved models include their own pixel
-scaling and accept pixel values from 0 to 255. Augmentation applies small
-rotations, shifts, and zooms, without horizontal flipping because the labels
-include left/right activities.
-
-The three runs compare the baseline, the effect of augmentation on that CNN,
-and a pretrained model with augmentation. Since input size and color also differ,
-the final comparison measures these complete setups, not architecture alone.
-The older `training/train_model.py` is retained for the original baseline checks.
-The new checkpoints do not automatically replace the application's bundled model;
-that older model retains its original preprocessing.
-
-### Evaluate and collect figures
-
-After finishing model selection using validation data, run:
-
-```sh
-python -m training.evaluate --runs outputs/cnn outputs/cnn_aug outputs/mobilenet_aug --output results
+for size in 128 224; do
+  run="outputs/mobilenet_$size"
+  python -m training.train_experiment --model mobilenet --image-size "$size" --augment --epochs 6 --output "$run"
+  python -m training.finetune_mobilenet --source "$run" --output "${run}_ft"
+done
+python -m training.select_mobilenet --runs outputs/mobilenet_128 outputs/mobilenet_128_ft outputs/mobilenet_224 outputs/mobilenet_224_ft --output outputs/validation.json
+winner=$(python -c 'import json; print(json.load(open("outputs/validation.json"))["selected"])')
+python -m training.evaluate --runs "$winner" --output results
 python -m unittest discover -s tests -v
 ```
+
+The selection script ranks the four saved checkpoints by validation accuracy,
+using macro F1 to break ties. The evaluator reads the held-out split after that
+choice. Original CNN and frozen MobileNetV2 baselines are documented in the
+[experiment report](research_results/README.md).
 
 Evaluation checks that every run used the same manifest and includes the entire
 test split, including the final partial batch. `results/comparison.csv` contains
@@ -163,8 +154,5 @@ includes the model's scaling but excludes image loading, resizing, networking,
 and dashboard updates. The evaluation records the machine and model checksum.
 It is not a measurement of the complete application's response time.
 
-The verified run in `research_results/` supplies metrics and figures for the
-project webpage. New generated results stay local by default. Full dataset images
-and research model checkpoints are not committed. Tests use
-synthetic images to check implementation; they do not establish recognition
-accuracy. This is a course prototype, not a validated safety system.
+The repository includes the selected application checkpoint and measured results.
+Generated training outputs stay local by default.

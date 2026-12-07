@@ -1,3 +1,6 @@
+from io import BytesIO
+from pathlib import Path
+from PIL import Image, UnidentifiedImageError
 import flask
 import cv2
 from tensorflow import keras
@@ -27,10 +30,14 @@ if not os.path.exists('num.txt'):
     with open('num.txt', 'w') as f:
         f.write('0')
 
-# EC2 Update - Use environment variable for model path
-# model = keras.models.load_model('distractedDrivingModel')
-MODEL_PATH = os.getenv('MODEL_PATH', 'distractedDrivingModel')
-model = keras.models.load_model(MODEL_PATH)
+MODEL_PATH = Path(os.getenv('MODEL_PATH', Path(__file__).with_name('mobilenetv2_224.keras')))
+legacy_model = MODEL_PATH.is_dir()
+if legacy_model:
+    # The original 64-pixel grayscale model is a TensorFlow SavedModel.
+    model = keras.layers.TFSMLayer(str(MODEL_PATH), call_endpoint='serving_default')
+else:
+    model = keras.models.load_model(MODEL_PATH, compile=False)
+
 
 category_map = {'c0': 'Safe driving', 
                 'c1': 'Texting - right', 
@@ -63,45 +70,37 @@ def classifyImage():
         image = flask.request.files['image']
         image_bytes = image.read()
 
-        # cv2.imdecode expects a numpy array of bytes
-        nparr = np.frombuffer(image_bytes, np.uint8)
-        
-        # Decode image from buffer
-        image = cv2.imdecode(nparr, cv2.IMREAD_GRAYSCALE)
-        
-        # Check if image was decoded successfully
-        if image is None:
+        try:
+            with Image.open(BytesIO(image_bytes)) as uploaded:
+                image = uploaded.convert('RGB')
+        except (OSError, UnidentifiedImageError):
             return json.dumps({"error": "Failed to decode image. Invalid image format."}), 400
 
-        # EC2 Update - Use proper context manager for file operations
-        # num = open("num.txt", "r").read()
+        if legacy_model:
+            gray = cv2.imdecode(np.frombuffer(image_bytes, np.uint8), cv2.IMREAD_GRAYSCALE)
+            if gray is None:
+                return json.dumps({"error": "Failed to decode grayscale image."}), 400
+            pixels = cv2.resize(gray, (64, 64)).astype(np.float32)[None, ..., None]
+            scores = next(iter(model(pixels).values()))
+        else:
+            _, height, width, channels = model.input_shape
+            mode = {1: 'L', 3: 'RGB'}[channels]
+            resized = image.convert(mode).resize((width, height), Image.Resampling.NEAREST)
+            pixels = np.asarray(resized, dtype=np.float32).reshape(1, height, width, channels)
+            scores = model(pixels, training=False)
+        prediction = category_map[f'c{int(np.argmax(scores))}']
+
         with open("num.txt", "r") as f:
             num = f.read().strip()
         num_int = int(num) if num else 0
         
-        # EC2 Update - Use num_int instead of num string
-        # cv2.imwrite(f"driver_images/driver_image({num}).png", image)
-        cv2.imwrite(f"driver_images/driver_image({num_int}).png", image)
-
-
-        # EC2 Update - Use num_int instead of num string
-        # fileName = f"driver_images/driver_image({num}).png"
         fileName = f"driver_images/driver_image({num_int}).png"
+        image.save(fileName)
         bucket = storage.bucket()
         blob = bucket.blob(fileName)
         blob.upload_from_filename(fileName)
         blob.make_public()
 
-
-        image_shaped = cv2.resize(image,(64, 64))
-
-        new_img = image_shaped.reshape(-1, 64, 64, 1)
-
-        # EC2 Update - Set verbose=0 for production (less logging noise)
-        # y_prediction = model.predict(new_img, batch_size=40, verbose=1)
-        y_prediction = model.predict(new_img, batch_size=40, verbose=0)
-
-        prediction = category_map.get('c{}'.format(np.argmax(y_prediction)))
 
         date_from_pi = flask.request.form.get('date')
         time_from_pi = flask.request.form.get('time')

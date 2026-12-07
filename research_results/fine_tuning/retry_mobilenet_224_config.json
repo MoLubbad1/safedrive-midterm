@@ -1,0 +1,26 @@
+{
+  "model": "mobilenet",
+  "image_size": 224,
+  "augment": true,
+  "seed": 42,
+  "epochs": 6,
+  "batch_size": 32,
+  "manifest_sha256": "051bb580634045d7d5fecb4e9d6af19133eb8a9cbd28edadb95d250167ed8af4",
+  "classes": [
+    "c0",
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5",
+    "c6",
+    "c7",
+    "c8",
+    "c9"
+  ],
+  "tensorflow": "2.16.2",
+  "train_images": 15457,
+  "val_images": 3915,
+  "input_range": "0..255; scaling is inside the saved model",
+  "pretrained_weights": "imagenet"
+}
